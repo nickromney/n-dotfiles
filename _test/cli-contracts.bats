@@ -328,3 +328,20 @@ EOF
   [ -f "$fixture/codex/.codex/skills/extreme-software-optimization/SKILL.md" ]
   [ ! -e "$fixture/codex/.codex/skills/unselected" ]
 }
+
+@test "install-slicer-mac: --force never turns a dry run into an install, in either order" {
+  mkdir -p "$TEST_TMP_DIR/bin" "$TEST_TMP_DIR/home"
+  for tool in curl sudo slicer slicer-mac; do
+    printf '%s\n' '#!/bin/sh' "echo \"$tool \$*\" >> \"$TEST_TMP_DIR/calls\"" > "$TEST_TMP_DIR/bin/$tool"
+    chmod +x "$TEST_TMP_DIR/bin/$tool"
+  done
+
+  for flags in "--dry-run --force" "--force --dry-run" "--force"; do
+    # shellcheck disable=SC2086 # flags are intentionally split
+    run env HOME="$TEST_TMP_DIR/home" PATH="$TEST_TMP_DIR/bin:$PATH" \
+      "$REPO_ROOT/slicer-mac/install-slicer-mac.sh" $flags
+    [ "$status" -eq 0 ] || { printf '%s\n' "$flags: $output"; return 1; }
+    [[ "$output" == *"[dry-run] --force would install over existing artifacts."* ]]
+    [ ! -e "$TEST_TMP_DIR/calls" ] || { cat "$TEST_TMP_DIR/calls"; return 1; }
+  done
+}

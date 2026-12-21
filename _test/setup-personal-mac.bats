@@ -87,3 +87,14 @@ teardown() {
   [ "$status" -eq 1 ]
   [[ "$output" == *"Unknown option: --skip-vscode"* ]]
 }
+
+@test "setup-personal-mac: a run without flags completes under macOS system bash" {
+  # PATH is limited to the system directories, so `env bash` is bash 3.2,
+  # where expanding an empty argument array under `set -u` aborts.
+  run ./setup-personal-mac.sh </dev/null
+
+  [ "$status" -eq 0 ] || { printf '%s\n' "$output"; return 1; }
+  [ "$(cat "$CALLS_DIR/bootstrap.calls")" = "" ]
+  grep -q -- 'personal.yaml' "$CALLS_DIR/macos.calls"
+  grep -q -- '--profile personal' "$CALLS_DIR/ssh.calls"
+}

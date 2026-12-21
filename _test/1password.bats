@@ -624,3 +624,18 @@ EOF
   [ "$status" -eq 1 ]
   [[ "$output" == *"Unknown option: --unknown-option"* ]]
 }
+
+@test "Git config setup: a failed 1Password sign-in stops the run" {
+  cd "$TEST_DIR"
+  cp "${BATS_TEST_DIRNAME}/../setup-gitconfig-from-1password.sh" .
+  # shellcheck disable=SC2016 # The mock expands these when it runs.
+  printf '%s\n' '#!/bin/bash' 'echo "op $*" >> "$TEST_DIR/op.calls"' 'exit 1' > "$MOCK_BIN_DIR/op"
+  chmod +x "$MOCK_BIN_DIR/op"
+
+  run ./setup-gitconfig-from-1password.sh
+
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Failed to sign in to 1Password"* ]]
+  if grep -q 'item get' "$TEST_DIR/op.calls"; then return 1; fi
+  [ ! -d "$HOME/Developer/work/backups" ]
+}

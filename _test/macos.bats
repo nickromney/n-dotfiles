@@ -1304,3 +1304,56 @@ EOF
   # Ensure no settings were written
   [ ! -f "$SETTINGS_FILE" ]
 }
+
+@test "dock position is written once when displays.dock_position is also configured" {
+  mock_command_with_script "yq" '
+case "$*" in
+  *".displays.dock_position.builtin"*|*".displays.dock_position.external"*) echo "bottom" ;;
+  *".displays.dock_position"*) echo "builtin: bottom" ;;
+  *".displays.preferred_main_display | length"*) echo "0" ;;
+  *".displays "*yaml*|*".displays") echo "dock_position:" ;;
+  *".dock.position"*) echo "left" ;;
+  *".dock "*yaml*) echo "position: left" ;;
+  *) echo "null" ;;
+esac
+'
+  mock_command_with_script "defaults" '
+case "$*" in
+  *"read com.apple.dock orientation"*) echo "bottom" ;;
+  *"read"*) exit 1 ;;
+  *) exit 0 ;;
+esac
+'
+  mock_command "system_profiler" 0 ""
+  printf "dock:\n  position: left\ndisplays:\n  dock_position:\n    builtin: bottom\n" > "$TEST_TEMP_DIR/test.yaml"
+
+  run "$MACOS_SCRIPT" "$TEST_TEMP_DIR/test.yaml"
+
+  [ "$status" -eq 0 ] || { printf "%s\n" "$output"; return 1; }
+  [[ "$output" == *"Dock position: set by displays.dock_position"* ]]
+  if grep -q "write com.apple.dock orientation" "$MOCK_CALLS_DIR/defaults.calls"; then return 1; fi
+}
+
+@test "edge tiling and tiled margins write different preference keys" {
+  mock_command_with_script "yq" '
+case "$*" in
+  *".windows.edge_tiling"*) echo "false" ;;
+  *".windows.tiled_margins"*) echo "true" ;;
+  *".windows "*yaml*) echo "edge_tiling: false" ;;
+  *) echo "null" ;;
+esac
+'
+  mock_command_with_script "defaults" '
+case "$*" in
+  *"read"*) exit 1 ;;
+  *) exit 0 ;;
+esac
+'
+  printf "windows:\n  edge_tiling: false\n  tiled_margins: true\n" > "$TEST_TEMP_DIR/test.yaml"
+
+  run "$MACOS_SCRIPT" "$TEST_TEMP_DIR/test.yaml"
+
+  [ "$status" -eq 0 ] || { printf "%s\n" "$output"; return 1; }
+  grep -q "write com.apple.WindowManager EnableTilingByEdgeDrag 0" "$MOCK_CALLS_DIR/defaults.calls"
+  grep -q "write com.apple.WindowManager EnableTiledWindowMargins 1" "$MOCK_CALLS_DIR/defaults.calls"
+}

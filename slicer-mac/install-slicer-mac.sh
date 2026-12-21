@@ -20,7 +20,7 @@ This script defaults to dry-run mode.
 Options:
   -d, --dry-run  Preview the install steps without changing the machine
       --execute  Run the install for real
-  -f, --force    Install over an existing slicer installation
+  -f, --force    With --execute, install over an existing slicer installation
   -h, --help     Show this help message
       --no-tray  Skip the slicer tray service
 
@@ -59,7 +59,6 @@ parse_args() {
         shift
         ;;
       -f|--force)
-        DRY_RUN=false
         FORCE=true
         shift
         ;;
@@ -149,7 +148,7 @@ main() {
       echo "[dry-run] Would be blocked by existing artifacts (pass --force to override)."
     fi
     echo ""
-    echo "Pass --execute to install, or --force to install over existing."
+    echo "Pass --execute to install, or --execute --force to install over existing."
     exit 0
   fi
 

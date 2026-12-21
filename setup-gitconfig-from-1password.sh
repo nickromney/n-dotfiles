@@ -81,10 +81,12 @@ fi
 # Check if signed in to 1Password
 if ! op account list >/dev/null 2>&1; then
   warning "Not signed in to 1Password. Attempting to sign in..."
-  if ! eval "$(op signin)"; then
+  # Capture first: `eval "$(failing command)"` evaluates an empty string and succeeds.
+  if ! signin_output="$(op signin)"; then
     error "Failed to sign in to 1Password"
     exit 1
   fi
+  eval "$signin_output"
 fi
 
 # Configuration
