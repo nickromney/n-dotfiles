@@ -21,7 +21,6 @@ STOW_DIRS=(
   ghostty
   herdr
   git
-  kitty
   mise
   nushell
   nvim

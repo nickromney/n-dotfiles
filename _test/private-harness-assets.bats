@@ -74,3 +74,20 @@ make_skill() {
   [ ! -e "$DOTFILES_ROOT/codex/.codex/skills/ce-plan" ]
   [ ! -e "$DOTFILES_ROOT/agents/.agents/skills/ce-plan" ]
 }
+
+@test "a conflicting destination is reported without stopping other skills or views" {
+  make_skill nickromney aaa-blocked
+  make_skill nickromney zzz-later
+  mkdir -p "$DOTFILES_ROOT/agents/.agents/skills/aaa-blocked"
+  printf '# Local, not a symlink\n' > "$DOTFILES_ROOT/agents/.agents/skills/aaa-blocked/SKILL.md"
+
+  run bash "$DOTFILES_ROOT/scripts/sync-private-harness-assets.sh" --execute --private-root "$PRIVATE_ROOT"
+
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Conflict:"*"aaa-blocked exists and is not a symlink"* ]]
+  [[ "$output" == *"1 conflict(s) left in place"* ]]
+  [ ! -L "$DOTFILES_ROOT/agents/.agents/skills/aaa-blocked" ]
+  [ -L "$DOTFILES_ROOT/agents/.agents/skills/zzz-later" ]
+  [ -L "$DOTFILES_ROOT/claude/.claude/skills/aaa-blocked" ]
+  [ -L "$DOTFILES_ROOT/codex/.codex/skills/zzz-later" ]
+}

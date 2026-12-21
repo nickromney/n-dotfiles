@@ -96,3 +96,26 @@ teardown() {
   [[ "$output" != *"HOMEBREW_BUNDLE_CASK_SKIP="* ]]
   [[ "$output" != *"brew install --cask 1password"* ]]
 }
+
+@test "bootstrap: a run without --dry-run passes no extra arguments under macOS system bash" {
+  # macOS ships bash 3.2, where expanding an empty array under `set -u` aborts.
+  # PATH is limited to the system directories so `env bash` resolves to it.
+  local repo="$TEST_HOME/repo"
+  mkdir -p "$repo/scripts"
+  cp "$BOOTSTRAP_SCRIPT" "$repo/bootstrap.sh"
+  printf '%s\n' '#!/bin/sh' 'echo "stow.sh argc=$#"' > "$repo/stow.sh"
+  printf '%s\n' '#!/bin/sh' 'echo "install-borders.sh argc=$#"' > "$repo/scripts/install-borders.sh"
+  chmod +x "$repo/stow.sh" "$repo/scripts/install-borders.sh"
+  mock_command "brew" 0 ""
+
+  run env \
+    HOME="$TEST_HOME" \
+    OSTYPE="darwin22" \
+    PATH="$MOCK_BIN_DIR:/usr/bin:/bin" \
+    "$repo/bootstrap.sh" --no-input --skip-1password --skip-brewfile --skip-mise
+
+  [ "$status" -eq 0 ] || { printf '%s\n' "$output"; return 1; }
+  [[ "$output" == *"stow.sh argc=0"* ]]
+  [[ "$output" == *"install-borders.sh argc=0"* ]]
+  [[ "$output" == *"Bootstrap complete!"* ]]
+}

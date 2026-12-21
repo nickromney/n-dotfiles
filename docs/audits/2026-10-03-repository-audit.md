@@ -506,7 +506,7 @@ current review entrypoints.
 | A21/A24 | `scripts/audit-harness-guides.sh:270`, `:306` | `_test/audit-validation.bats` |
 | A22 | `scripts/hooks/check-staged-shell.sh:24`, YAML counterpart; `scripts/audit-github-repos.sh:441`, `:447`; `stow.sh:289`; memory group arrays | `_test/audit-validation.bats`, `_test/macos-memory-report.bats` |
 | A23 | `_test/nushell.bats:46` | `_test/audit-nushell-validation.bats` |
-| A25 | `.skill-loop-progress.md:3`, `:43`; `docs/plans/multi-machine-build-agents.md` | Documentation lint and metadata scan |
+| A25 | `docs/plans/multi-machine-build-agents.md` | Documentation lint and metadata scan |
 | A26 | `_test/shell-configs.bats:442`, `:453` | Existing PATH fallback regression |
 | A27 | `audio-priority-bar/.config/audio-priority-bar/preferences.plist:15`, `:19`, `:25` | `_test/audio-priority-bar-config.bats` |
 

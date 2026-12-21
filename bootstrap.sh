@@ -160,7 +160,7 @@ run_stow_if_needed() {
   local -a stow_args=()
   [[ "$DRY_RUN" == "true" ]] && stow_args+=("--dry-run")
 
-  if ! "$BOOTSTRAP_DIR/stow.sh" "${stow_args[@]}"; then
+  if ! "$BOOTSTRAP_DIR/stow.sh" ${stow_args[@]+"${stow_args[@]}"}; then
     error "Stow reported conflicts. Existing real files are in the way."
     error "Review them, then re-run './stow.sh' (or './stow.sh --adopt' to pull them into the repo — check 'git diff' afterwards)."
     exit 1
@@ -190,7 +190,7 @@ run_borders_if_needed() {
 
   local -a borders_args=()
   [[ "$DRY_RUN" == "true" ]] && borders_args+=(--dry-run)
-  "$BOOTSTRAP_DIR/scripts/install-borders.sh" "${borders_args[@]}"
+  "$BOOTSTRAP_DIR/scripts/install-borders.sh" ${borders_args[@]+"${borders_args[@]}"}
 }
 
 should_install_1password() {

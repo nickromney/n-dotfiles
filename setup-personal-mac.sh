@@ -136,7 +136,7 @@ run_bootstrap() {
   if [[ "$NO_INPUT" == "true" ]]; then
     args+=(--no-input)
   fi
-  if ! setup_with_non_interactive_env ./bootstrap.sh "${args[@]}"; then
+  if ! setup_with_non_interactive_env ./bootstrap.sh ${args[@]+"${args[@]}"}; then
     error "Bootstrap failed"
     exit 1
   fi
@@ -164,7 +164,7 @@ run_macos() {
     args+=(--no-input)
   fi
   args+=("personal.yaml")
-  if ! setup_with_non_interactive_env ./_macos/macos.sh "${args[@]}"; then
+  if ! setup_with_non_interactive_env ./_macos/macos.sh ${args[@]+"${args[@]}"}; then
     error "macOS configuration failed"
     exit 1
   fi
@@ -189,7 +189,7 @@ run_ssh() {
     if [[ "$NO_INPUT" == "true" ]]; then
       args+=(--no-input)
     fi
-    if setup_with_non_interactive_env ./setup-ssh-from-1password.sh "${args[@]}"; then
+    if setup_with_non_interactive_env ./setup-ssh-from-1password.sh ${args[@]+"${args[@]}"}; then
       success "SSH configuration completed"
     else
       warning "SSH setup encountered issues - you may need to run ./setup-ssh-from-1password.sh manually"

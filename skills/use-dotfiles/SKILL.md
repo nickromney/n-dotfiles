@@ -21,7 +21,7 @@ Use this skill when working in the n-dotfiles repository.
 - macOS casks, fonts, Mac App Store apps, and mac formulae belong in `Brewfile`; Linux formulae in `Brewfile.posix`.
 - AI CLIs (claude, codex, opencode, copilot) stay unmanaged — do not add them to Brewfile or mise.
 - macOS setting changes belong in `_macos/`.
-- Dotfile content belongs in the matching Stow tree such as `zsh/`, `git/`, `nvim/`, or `kitty/`; register new trees in `STOW_DIRS` in `stow.sh`.
+- Dotfile content belongs in the matching Stow tree such as `zsh/`, `git/`, `nvim/`, or `ghostty/`; register new trees in `STOW_DIRS` in `stow.sh`.
 - Harness asset and skill guidance should use portable relative paths.
 
 ## Validation

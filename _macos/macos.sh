@@ -350,7 +350,11 @@ apply_dock_settings() {
     # Position
     local position
     position=$(yq ".$section.position" "$config_file")
-    if [[ "$position" != "null" ]]; then
+    if [[ "$position" != "null" ]] && [[ "$(yq '.displays.dock_position' "$config_file")" != "null" ]]; then
+      # Both settings write com.apple.dock orientation; applying both makes
+      # every run flip the value. The per-display setting takes precedence.
+      info "Dock position: set by displays.dock_position"
+    elif [[ "$position" != "null" ]]; then
       apply_default "Dock position" "com.apple.dock" "orientation" "$position"
     fi
 
@@ -744,7 +748,7 @@ apply_windows_settings() {
     if [[ "$edge_tiling" != "null" ]]; then
       local value
       value=$([[ "$edge_tiling" == "true" ]] && echo "1" || echo "0")
-      apply_default "Drag windows to screen edges to tile" "com.apple.WindowManager" "EnableTiledWindowMargins" "$value"
+      apply_default "Drag windows to screen edges to tile" "com.apple.WindowManager" "EnableTilingByEdgeDrag" "$value"
     fi
 
     # Tiled margins

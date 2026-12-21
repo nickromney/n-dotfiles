@@ -296,7 +296,9 @@ link_skills_from_provider_dir() {
       destination_name="${provider_name}-${skill_name}"
       info "namespaced collision $skill_name as $destination_name"
     fi
-    link_skill "$(absolute_path "$source_path")" "$dest_dir" "$private_abs" "$destination_name"
+    # A conflict on one skill must not stop the remaining skills, views or pruning.
+    link_skill "$(absolute_path "$source_path")" "$dest_dir" "$private_abs" "$destination_name" ||
+      CONFLICT_COUNT=$((CONFLICT_COUNT + 1))
   done
 
   if [[ "$found" != "true" ]]; then
@@ -396,6 +398,8 @@ link_grouped_skills_from() {
   done
 }
 
+CONFLICT_COUNT=0
+
 main() {
   local private_abs
   local agents_skills="$REPO_ROOT/agents/.agents/skills"
@@ -410,6 +414,7 @@ main() {
   fi
 
   private_abs="$(absolute_path "$PRIVATE_ROOT")"
+  trap 'rm -f "${DESIRED_LINKS_FILE:-}" "${LOADED_SKILL_INDEX_FILE:-}"' EXIT
 
   # Codex also discovers the shared ~/.agents/skills route. Expose every
   # nickromney skill and the selected Josh Pigford, Matt Pocock, JSM, and pstack
@@ -417,6 +422,11 @@ main() {
   sync_view "$agents_skills" "$private_abs" "global" "$SHARED_VIEW_PROVIDERS" "$private_abs"
   sync_view "$claude_skills" "$private_abs" "claude" "" "$private_abs" "$private_abs/claude"
   sync_view "$codex_skills" "$private_abs" "codex" "$SHARED_VIEW_PROVIDERS" "$private_abs" "$private_abs/codex"
+
+  if [[ "$CONFLICT_COUNT" -gt 0 ]]; then
+    error "$CONFLICT_COUNT conflict(s) left in place; all other skills were processed"
+    exit 1
+  fi
 }
 
 main "$@"

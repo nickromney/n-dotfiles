@@ -130,28 +130,24 @@ EOF
   "
   [ "$status" -eq 0 ]
 
-  # Create mock mise
-  cat > "$MOCK_BIN_DIR/mise" << 'EOF'
+  # Mock mise in ~/.local/bin, which bashrc puts ahead of Homebrew, so the
+  # mock is the mise that bashrc finds. Its output proves it was evaluated.
+  mkdir -p "$HOME/.local/bin"
+  cat > "$HOME/.local/bin/mise" << 'EOF'
 #!/bin/bash
 if [[ "$1" == "activate" && "$2" == "bash" ]]; then
-  echo "export PATH=\"$HOME/.local/share/mise/bin:$PATH\""
+  echo "export MISE_MOCK_ACTIVATED=1"
 fi
 EOF
-  chmod +x "$MOCK_BIN_DIR/mise"
+  chmod +x "$HOME/.local/bin/mise"
 
-  # Test with mise - should source successfully
   run bash -c "
-    export PATH='$MOCK_BIN_DIR:\$PATH'
     source $DOTFILES_DIR/bash/.bashrc 2>/dev/null
-    echo 'sourced successfully'
+    echo \"activated=\${MISE_MOCK_ACTIVATED:-0}\"
   "
   [ "$status" -eq 0 ]
-  [[ "$output" =~ "sourced successfully" ]]
+  [[ "$output" == *"activated=1"* ]]
 }
-
-# ============================================================================
-# Zsh Tests
-# ============================================================================
 
 @test "zshrc: can be sourced without errors" {
   # Source zshrc in a subshell
@@ -270,23 +266,25 @@ EOF
   "
   [ "$status" -eq 0 ]
 
-  # Create mock direnv
-  cat > "$MOCK_BIN_DIR/direnv" << 'EOF'
+  # Mock direnv in ~/.local/bin, which zshrc puts ahead of Homebrew, so the
+  # mock is the direnv that zshrc finds. Its output proves it was evaluated.
+  mkdir -p "$HOME/.local/bin"
+  cat > "$HOME/.local/bin/direnv" << 'EOF'
 #!/bin/bash
 if [[ "$1" == "hook" ]]; then
-  echo "# direnv hook mock"
+  echo "export DIRENV_MOCK_HOOKED=1"
 fi
 EOF
-  chmod +x "$MOCK_BIN_DIR/direnv"
+  chmod +x "$HOME/.local/bin/direnv"
+  # The first run may have cached a hook from a direnv installed on the host.
+  rm -f "$XDG_CACHE_HOME/zsh-init/direnv.zsh"
 
-  # Test with direnv - should source without error
   run zsh -c "
-    export PATH='$MOCK_BIN_DIR:\$PATH'
-    source $DOTFILES_DIR/zsh/.zshrc 2>&1
-    echo 'sourced successfully'
+    source $DOTFILES_DIR/zsh/.zshrc >/dev/null 2>&1
+    echo \"hooked=\${DIRENV_MOCK_HOOKED:-0}\"
   "
   [ "$status" -eq 0 ]
-  [[ "$output" =~ "sourced successfully" ]]
+  [[ "$output" == *"hooked=1"* ]]
 }
 
 @test "zshrc: brew only called when brew exists" {
