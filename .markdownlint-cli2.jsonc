@@ -6,8 +6,6 @@
     // Test fixtures.
     "_test/**",
     // Vendored/third-party files.
-    "yazi/.config/yazi/flavors/*/README.md",
-    // Machine-generated skill-loop log.
-    ".skill-loop-progress.md"
+    "yazi/.config/yazi/flavors/*/README.md"
   ]
 }

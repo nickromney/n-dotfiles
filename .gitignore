@@ -17,6 +17,8 @@ Thumbs.db
 
 # Temporary files
 *.tmp
+.tmp-*
+.nvimlog
 *.bak
 *.cache
 _audit/

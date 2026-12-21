@@ -32,7 +32,7 @@ their native installers own updates.
 - `mise/` is the Stow tree for the global mise config.
 - `_macos/` contains macOS defaults logic and per-profile YAML.
 - `_test/` contains Bats suites, mocks, and runners.
-- App directories such as `zsh/`, `git/`, `nvim/`, and `kitty/` are GNU Stow trees.
+- App directories such as `zsh/`, `git/`, `nvim/`, and `ghostty/` are GNU Stow trees.
 
 ## Preferred Commands
 

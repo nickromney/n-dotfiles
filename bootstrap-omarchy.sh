@@ -219,7 +219,7 @@ check_stowed_binaries() {
     # the binary name is not obvious) are intentionally skipped. A case keeps
     # this entrypoint compatible with macOS's stock Bash 3 as well as Arch.
     case "$pkg" in
-      aerospace | aws | bash | bat | gh | ghostty | git | kitty | mise | nvim | prettier | starship | tmux | yazi | zsh)
+      aerospace | aws | bash | bat | gh | ghostty | git | mise | nvim | prettier | starship | tmux | yazi | zsh)
         binary=$pkg
         ;;
       nushell)
