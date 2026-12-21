@@ -24,15 +24,39 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 echo -e "${YELLOW}Running ALL BATS tests...${NC}"
 echo
 
-# Run all .bats files
+# Run all .bats files. Files run concurrently (each test already works in its
+# own temporary directory); output is buffered per file and printed in the
+# same order as a serial run. TEST_JOBS=1 runs one file at a time and streams.
 all_passed=true
-for test_file in *.bats; do
-    echo -e "${YELLOW}Running $test_file...${NC}"
-    if ! bats "$test_file"; then
-        all_passed=false
-    fi
-    echo
-done
+test_jobs="${TEST_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}"
+if [[ ! "$test_jobs" =~ ^[1-9][0-9]*$ ]]; then
+    echo -e "${RED}Error: TEST_JOBS must be a positive integer${NC}" >&2
+    exit 1
+fi
+
+if [ "$test_jobs" -eq 1 ]; then
+    for test_file in *.bats; do
+        echo -e "${YELLOW}Running $test_file...${NC}"
+        if ! bats "$test_file"; then
+            all_passed=false
+        fi
+        echo
+    done
+else
+    results_dir="$(mktemp -d)"
+    trap 'rm -rf "$results_dir"' EXIT
+    # shellcheck disable=SC2016 # $0/$1 belong to the inner shell
+    printf '%s\0' *.bats | xargs -0 -n 1 -P "$test_jobs" sh -c \
+        'bats "$1" >"$0/$1.out" 2>&1; echo "$?" >"$0/$1.status"' "$results_dir"
+    for test_file in *.bats; do
+        echo -e "${YELLOW}Running $test_file...${NC}"
+        cat "$results_dir/$test_file.out"
+        if [ "$(cat "$results_dir/$test_file.status" 2>/dev/null)" != "0" ]; then
+            all_passed=false
+        fi
+        echo
+    done
+fi
 
 if [ "$all_passed" = true ]; then
     echo -e "${GREEN}All tests passed!${NC}"
