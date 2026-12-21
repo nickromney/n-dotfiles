@@ -57,7 +57,7 @@ brew "zsh-syntax-highlighting"
 cask "1password"
 cask "1password-cli"
 cask "aerospace"
-cask "alfred"
+cask "alfred@5" # licensed for 5.x only; "alfred" tracks the latest major
 cask "brave-browser"
 cask "font-fira-code"
 cask "font-jetbrains-mono-nerd-font"
