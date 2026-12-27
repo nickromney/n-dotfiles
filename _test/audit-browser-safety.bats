@@ -38,4 +38,6 @@ setup() {
   [ "$status" -ne 0 ]
   [ "$(cat "$profile_dir/unrelated.txt")" = 'keep this file' ]
   [ "$(cat "$profile_dir/Default/Preferences")" = 'profile preferences' ]
+  # The copy outlives the browser, so the command says where it is even when Chrome fails.
+  [[ "$output" == *"Profile copied to $profile_dir, including its logins. It stays there until you delete it."* ]]
 }
