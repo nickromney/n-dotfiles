@@ -43,12 +43,12 @@ require_patched_bun() {
   local version major minor patch suffix
 
   if ! version="$(bun --version 2>/dev/null)"; then
-    error "Unable to read the Bun version. Bun >=1.4.4 is required to build browser-tools."
+    error "Unable to read the Bun version. Bun >=1.4.5 is required to build browser-tools."
     exit 1
   fi
 
   if [[ ! "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)([-+][0-9A-Za-z.-]+)?$ ]]; then
-    error "Unrecognized Bun version '$version'; Bun >=1.4.4 is required to build browser-tools."
+    error "Unrecognized Bun version '$version'; Bun >=1.4.5 is required to build browser-tools."
     exit 1
   fi
 
@@ -57,13 +57,13 @@ require_patched_bun() {
   patch=$((10#${BASH_REMATCH[3]}))
   suffix="${BASH_REMATCH[4]:-}"
 
-  if (( major < 1 || (major == 1 && minor < 4) || (major == 1 && minor == 4 && patch < 4) )); then
-    error "Bun $version is vulnerable; Bun >=1.4.4 is required to build browser-tools."
+  if (( major < 1 || (major == 1 && minor < 4) || (major == 1 && minor == 4 && patch < 5) )); then
+    error "Bun $version is vulnerable; Bun >=1.4.5 is required to build browser-tools."
     exit 1
   fi
 
   if [[ "$suffix" == -* ]]; then
-    error "Bun $version is a pre-release; Bun >=1.4.4 is required to build browser-tools."
+    error "Bun $version is a pre-release; Bun >=1.4.5 is required to build browser-tools."
     exit 1
   fi
 }

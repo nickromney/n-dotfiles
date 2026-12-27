@@ -216,15 +216,29 @@ EOF
 }
 
 @test "build-browser-tools: rejects the patched version's pre-release before compiling" {
-  prepare_browser_tools_fixture "1.4.4-canary.1"
+  prepare_browser_tools_fixture "1.4.5-canary.1"
 
   run env PATH="$BROWSER_TOOLS_FIXTURE/bin:$PATH" \
     MOCK_BUN_VERSION="$MOCK_BUN_VERSION" BUN_CALL_LOG="$BUN_CALL_LOG" \
     "$BROWSER_TOOLS_FIXTURE/scripts/build-browser-tools.sh" --bin-dir "$TEST_TMP_DIR/out"
 
   [ "$status" -eq 1 ]
-  [[ "$output" == *"Bun 1.4.4-canary.1 is a pre-release"* ]]
+  [[ "$output" == *"Bun 1.4.5-canary.1 is a pre-release"* ]]
   [ ! -e "$BUN_CALL_LOG" ]
+}
+
+@test "build-browser-tools: rejects stable Bun releases older than the 1.4.5 fix" {
+  for version in 0.9.9 1.3.99 1.4.0 1.4.4; do
+    prepare_browser_tools_fixture "$version"
+
+    run env PATH="$BROWSER_TOOLS_FIXTURE/bin:$PATH" \
+      MOCK_BUN_VERSION="$MOCK_BUN_VERSION" BUN_CALL_LOG="$BUN_CALL_LOG" \
+      "$BROWSER_TOOLS_FIXTURE/scripts/build-browser-tools.sh" --bin-dir "$TEST_TMP_DIR/out"
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Bun $version is vulnerable; Bun >=1.4.5 is required"* ]]
+    [ ! -e "$BUN_CALL_LOG" ]
+  done
 }
 
 @test "build-browser-tools: rejects later Bun pre-releases before installing or compiling" {
@@ -253,8 +267,8 @@ EOF
   [ ! -e "$BUN_CALL_LOG" ]
 }
 
-@test "build-browser-tools: permits Bun 1.4.4 to compile" {
-  prepare_browser_tools_fixture "1.4.4"
+@test "build-browser-tools: permits Bun 1.4.5 to compile" {
+  prepare_browser_tools_fixture "1.4.5"
 
   run env PATH="$BROWSER_TOOLS_FIXTURE/bin:$PATH" \
     MOCK_BUN_VERSION="$MOCK_BUN_VERSION" BUN_CALL_LOG="$BUN_CALL_LOG" \
