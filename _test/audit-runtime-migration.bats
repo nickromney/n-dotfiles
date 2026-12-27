@@ -1,9 +1,8 @@
 #!/usr/bin/env bats
 
 setup() {
-  # A mise python3 shim refuses its config once HOME is replaced; use the interpreter it selects.
-  python_bin="$(python3 -c 'import sys; print(sys.executable)')"
-  export PATH="${python_bin%/*}:$PATH"
+  load helpers/python
+  pin_python3 "$BATS_TEST_TMPDIR/python-bin"
   export TEST_HOME="$BATS_TEST_TMPDIR/home"
   export TEST_REPO="$BATS_TEST_TMPDIR/repo"
   mkdir -p "$TEST_HOME" "$TEST_REPO/scripts" "$TEST_REPO/aws/.aws/cli/cache"

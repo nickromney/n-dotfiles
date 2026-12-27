@@ -56,6 +56,7 @@ bats _test/makefile.bats --verbose-run
 - `shell-configs.bats` - bash/zsh startup behavior and PATH ordering
 - `1password.bats`, `nushell.bats`, `harness-guides.bats` - focused suites
 - `helpers/mocks.bash` - Mock command utilities and helper functions
+- `helpers/python.bash` - keeps `python3` working in suites that replace `HOME`; tested by `python-helper.bats`
 - `lima/` - Ubuntu VM smoke tests for the POSIX path (Brewfile.posix + stow.sh + mise)
 
 ## Mock System
