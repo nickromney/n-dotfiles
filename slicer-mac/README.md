@@ -57,7 +57,7 @@ Or use the helper:
 ## Setup
 
 ```bash
-curl -fsSL https://get.slicervm.com -o /tmp/slicer-install.sh && sudo bash /tmp/slicer-install.sh
+installer="$(mktemp)" && curl -fsSL https://get.slicervm.com -o "$installer" && sudo bash "$installer"
 slicer install slicer-mac ~/slicer-mac
 cd ~/slicer-mac
 yq < slicer-mac.yaml
