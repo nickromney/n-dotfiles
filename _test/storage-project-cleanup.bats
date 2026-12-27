@@ -7,6 +7,9 @@ setup() {
   SCRIPT="$BATS_TEST_DIRNAME/../scripts/cleanup-storage.sh"
   TEST_TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/storage-project-cleanup.XXXXXX")"
   TEST_TMP_DIR="$(cd "$TEST_TMP_DIR" && pwd -P)"
+  # A mise python3 shim refuses its config once HOME is replaced; use the interpreter it selects.
+  python_bin="$(python3 -c 'import sys; print(sys.executable)')"
+  export PATH="${python_bin%/*}:$PATH"
   export HOME="$TEST_TMP_DIR/home"
   export XDG_CACHE_HOME="$TEST_TMP_DIR/home-cache"
   export GIT_CONFIG_NOSYSTEM=1
