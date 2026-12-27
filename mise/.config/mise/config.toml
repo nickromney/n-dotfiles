@@ -22,20 +22,20 @@ minimum_release_age = "7d"
 node = "26.15.1"
 
 # Shell and dev workflow
-atuin = "18.24.5"
+atuin = "18.29.0"
 direnv = "2.38.2"
 fd = "10.5.2"
-gh = "2.103.3"
+gh = "2.108.0"
 gitleaks = "8.30.1"
 jq = "1.8.2"
-lazygit = "0.66.2"
+lazygit = "0.68.0"
 lefthook = "2.3.3"
 ripgrep = "15.2.0"
-starship = "1.27.0"
-zoxide = "0.10.0"
-yq = "4.54.2"
+starship = "1.28.1"
+zoxide = "0.11.0"
+yq = "4.55.1"
 bun = "1.4.4"
-"aqua:nushell/nushell" = "0.116.1" # not in mise's curated registry under a short name
+"aqua:nushell/nushell" = "0.117.0" # not in mise's curated registry under a short name
 "github:mufeedvh/code2prompt" = "4.2.0"
 
 # Linting and testing (lefthook hooks, make lint, make test)
