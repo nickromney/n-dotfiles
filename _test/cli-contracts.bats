@@ -345,3 +345,30 @@ EOF
     [ ! -e "$TEST_TMP_DIR/calls" ] || { cat "$TEST_TMP_DIR/calls"; return 1; }
   done
 }
+
+@test "install-slicer-mac: an HTTP error page is never piped into the root shell" {
+  mkdir -p "$TEST_TMP_DIR/bin" "$TEST_TMP_DIR/home"
+  # Like real curl: an HTTP error exits 22 without a body only when --fail is set.
+  cat >"$TEST_TMP_DIR/bin/curl" <<'MOCK'
+#!/bin/sh
+for arg in "$@"; do
+  case "$arg" in
+    --fail) exit 22 ;;
+    --*) ;;
+    -*f*) exit 22 ;;
+  esac
+done
+echo 'HTTP error page'
+MOCK
+  printf '%s\n' '#!/bin/sh' "cat >> \"$TEST_TMP_DIR/root-input\"" >"$TEST_TMP_DIR/bin/sudo"
+  for tool in slicer slicer-mac; do
+    printf '%s\n' '#!/bin/sh' "echo \"$tool \$*\" >> \"$TEST_TMP_DIR/calls\"; exit 1" >"$TEST_TMP_DIR/bin/$tool"
+  done
+  chmod +x "$TEST_TMP_DIR/bin/"*
+
+  run env HOME="$TEST_TMP_DIR/home" PATH="$TEST_TMP_DIR/bin:$PATH" \
+    "$REPO_ROOT/slicer-mac/install-slicer-mac.sh" --execute --force
+  [ "$status" -ne 0 ]
+  [ ! -s "$TEST_TMP_DIR/root-input" ]
+  [ ! -e "$TEST_TMP_DIR/calls" ]
+}

@@ -57,7 +57,7 @@ Or use the helper:
 ## Setup
 
 ```bash
-curl -sLS https://get.slicervm.com | sudo bash
+curl -fsSL https://get.slicervm.com | sudo bash
 slicer install slicer-mac ~/slicer-mac
 cd ~/slicer-mac
 yq < slicer-mac.yaml

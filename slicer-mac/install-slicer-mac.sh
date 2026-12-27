@@ -131,7 +131,7 @@ main() {
 
   if "$DRY_RUN"; then
     echo "[dry-run] Would run:"
-    echo "  curl -sLS https://get.slicervm.com | sudo bash"
+    echo "  curl -fsSL https://get.slicervm.com | sudo bash"
     echo "  slicer version"
     echo "  slicer install slicer-mac $HOME/slicer-mac"
     if "$NO_TRAY"; then
@@ -153,7 +153,7 @@ main() {
   fi
 
   echo "==> Installing slicer CLI..."
-  curl -sLS https://get.slicervm.com | sudo bash
+  curl -fsSL https://get.slicervm.com | sudo bash
 
   echo ""
   echo "==> Checking slicer version..."
