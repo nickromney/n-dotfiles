@@ -27,12 +27,8 @@ the host, and with 1Password each use still needs your approval there.
   start it from a shell that sets that variable to the 1Password agent's socket (this repo's shell files do) with
   `code .`, or set it as 1Password's
   [agent compatibility notes](https://developer.1password.com/docs/ssh/agent/compatibility/) describe.
-- **Other tools** (the `devcontainer` CLI, for example) may not forward it. With Docker Desktop on a Mac, add this
-  to `mounts`, and `"SSH_AUTH_SOCK": "/run/host-services/ssh-auth.sock"` to `remoteEnv`:
-
-  ```json
-  "source=/run/host-services/ssh-auth.sock,target=/run/host-services/ssh-auth.sock,type=bind"
-  ```
+- **Other tools** (the `devcontainer` CLI, for example) may not forward it. Then use Git on the host. Docker
+  Desktop's own agent socket is no help with this template: only root can open it, and the container runs as `vscode`.
 
 Check it in the container with `ssh-add -l`. It should list your keys. Host aliases from your own `~/.ssh/config`
 are not available there.
