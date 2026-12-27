@@ -55,7 +55,7 @@ program
   .command('start')
   .description('Launch Chrome with remote debugging enabled.')
   .option('-p, --port <number>', 'Remote debugging port (default: 9222)', (value) => Number.parseInt(value, 10), DEFAULT_PORT)
-  .option('--profile', 'Copy your default Chrome profile before launch.', false)
+  .option('--profile', 'Copy your default Chrome profile before launch. The copy, including its logins, stays in --profile-dir until you delete it.', false)
   .option('--profile-dir <path>', 'Directory for the temporary Chrome profile.', DEFAULT_PROFILE_DIR)
   .option('--chrome-path <path>', 'Path to the Chrome binary.', DEFAULT_CHROME_BIN)
   .option('--kill-existing', 'Stop any running Google Chrome before launch (default: false).', false)
@@ -80,6 +80,7 @@ program
     if (profile) {
       const source = `${path.join(os.homedir(), 'Library', 'Application Support', 'Google', 'Chrome')}/`;
       execFileSync('rsync', ['-a', '--', source, `${profileDir}/`], { stdio: 'ignore' });
+      console.log(`Profile copied to ${profileDir}, including its logins. It stays there until you delete it.`);
     }
 
     spawn(chromePath, [`--remote-debugging-port=${port}`, `--user-data-dir=${profileDir}`, '--no-first-run', '--disable-popup-blocking'], {

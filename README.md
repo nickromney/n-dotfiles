@@ -3,7 +3,7 @@
 An opinionated dotfiles setup designed to:
 
 - work on Mac OS X with brew
-- work on Ubuntu (particularly in dev containers and for GitHub Actions)
+- work on Ubuntu (particularly in dev containers)
 - be simple enough to reason about at a glance
 
 ## Design considerations
@@ -138,8 +138,8 @@ Add one line to [mise/.config/mise/config.toml](mise/.config/mise/config.toml):
 
 ```toml
 [tools]
-kubectl = "1.36.4"                         # short name from `mise registry`
-"github:cilium/hubble" = "1.19.4"          # or any GitHub release directly
+kubectl = "1.38.0"                         # short name from `mise registry`
+"github:cilium/hubble" = "1.20.5"          # or any GitHub release directly
 ```
 
 Then run `mise install`. The same entry works on macOS and Linux.
@@ -150,7 +150,7 @@ mise registry <name>   # check whether a tool has a short name
 mise ls                # what is installed/active
 mise outdated --bump   # check for releases beyond the exact pins
 mise use <name>@<reviewed-version> # explicitly change a repository pin
-mise use -g go@1.26.8            # example of an explicit global pin
+mise use -g go@<reviewed-version>  # the same, for the global config
 ```
 
 To update all managed components, use the repeatable maintenance entrypoint:
@@ -451,7 +451,7 @@ This approach:
 #### AWS Credentials
 
 1. Create new item → API Credential (or custom item)
-2. Name it based on your mapping (e.g., `AWSCredsUsernameDefault`)
+2. Name it `AWSCredsUsername<login>`, where `<login>` is your macOS user name or `AWS_1PASSWORD_USER`; see [aws/.aws/README.md](aws/.aws/README.md)
 3. Add fields:
    - `ACCESS_KEY`: Your AWS Access Key ID
    - `SECRET_KEY`: Your AWS Secret Access Key
@@ -517,7 +517,8 @@ All commands show bat-powered syntax highlighting with line numbers in the previ
 
 The shell adapts based on installed tools:
 
-- **Completions**: kubectl, gh, and other CLI tools
+- **Completions**: kubectl, gh, and other CLI tools. The `k` alias and its completion load from this
+  checkout; set `DOTFILES_DIR` if it is not at `~/Developer/personal/n-dotfiles`
 - **Integrations**: direnv, zoxide, starship, mise
 - **Plugins**: zsh-autosuggestions, zsh-syntax-highlighting (via Homebrew)
 - **Aliases**: Conditional git, navigation, and file listing shortcuts
@@ -558,7 +559,7 @@ brew install bats-core      # macOS/Homebrew-on-Linux, alternative
 sudo pacman -S bats         # Arch/Omarchy, alternative
 sudo apt-get install bats   # Ubuntu/Debian, alternative
 
-# Run all tests
+# Run all tests (the pre-push gate runs: uv run --locked make test)
 ./_test/run_tests.sh
 
 # Run a single suite

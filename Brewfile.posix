@@ -3,7 +3,7 @@
 # Hand-maintained. Covers formulae for Linux hosts that intentionally use
 # Homebrew. Cross-platform CLI tools live in mise instead
 # (mise/.config/mise/config.toml). Arch/Omarchy uses pacman for system
-# packages and should use ./setup-omarchy.sh instead.
+# packages and should use ./bootstrap-omarchy.sh instead.
 #
 # Apply with: brew bundle --file Brewfile.posix
 

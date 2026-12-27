@@ -78,8 +78,9 @@ if command -v kubectl >/dev/null 2>&1; then
   source <(kubectl completion bash)
   DOTFILES_DIR="${DOTFILES_DIR:-$HOME/Developer/personal/n-dotfiles}"
   # shellcheck disable=SC1091 # DOTFILES_DIR may identify another checkout.
-  source "$DOTFILES_DIR/scripts/kubectl-aliases.sh"
-  complete -F __start_kubectl k
+  [[ -f "$DOTFILES_DIR/scripts/kubectl-aliases.sh" ]] && source "$DOTFILES_DIR/scripts/kubectl-aliases.sh"
+  # Without the checkout there is no k alias to complete.
+  alias k >/dev/null 2>&1 && complete -F __start_kubectl k
 fi
 
 #

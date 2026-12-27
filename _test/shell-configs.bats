@@ -583,3 +583,56 @@ EOF
     [[ ":$output:" == *":$HOME/.local/bin:"* ]]
   done
 }
+
+# Interactive shell with a stub kubectl and no DOTFILES_DIR. ~/.local/bin is left
+# out of the starting PATH so the configs put it, and the stub, first.
+run_with_stub_kubectl() { # <shell> <commands>
+  mkdir -p "$HOME/.local/bin"
+  cat > "$HOME/.local/bin/kubectl" <<'EOF'
+#!/bin/sh
+[ "$1" = completion ] || exit 0
+case "$2" in
+  bash) echo '__start_kubectl() { :; }' ;;
+  zsh) echo '_kubectl() { :; }' ;;
+esac
+EOF
+  chmod +x "$HOME/.local/bin/kubectl"
+  ln -sf "$DOTFILES_DIR/bash/.bashrc" "$HOME/.bashrc"
+  ln -sf "$DOTFILES_DIR/zsh/.zshrc" "$HOME/.zshrc"
+  run env -u DOTFILES_DIR -u ZDOTDIR HOME="$HOME" TERM=xterm-256color \
+    PATH="/usr/bin:/bin" "$1" -i <<< "$2; exit"
+}
+
+# The shells may echo their input, so the markers are split to match only real output.
+K_ALIAS='alias k >/dev/null 2>&1 && echo "alias"=yes || echo "alias"=no'
+K_COMPLETION_BASH='complete -p k >/dev/null 2>&1 && echo "completion"=yes || echo "completion"=no'
+# shellcheck disable=SC2016 # Expanded by the child zsh.
+K_COMPLETION_ZSH='(( ${+_comps[k]} )) && echo "completion"=yes || echo "completion"=no'
+
+@test "both configs: without the checkout at the default path, k has no alias and no completion" {
+  mock_mise_activation
+  for shell in bash zsh; do
+    completion="$K_COMPLETION_BASH"
+    [ "$shell" = bash ] || completion="$K_COMPLETION_ZSH"
+    run_with_stub_kubectl "$shell" "command -v kubectl; $K_ALIAS; $completion"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"$HOME/.local/bin/kubectl"* ]] || { printf '%s\n' "$shell: $output"; return 1; }
+    [[ "$output" != *"kubectl-aliases.sh"* ]] || { printf '%s\n' "$shell: $output"; return 1; }
+    [[ "$output" == *"alias=no"* ]] || { printf '%s\n' "$shell: $output"; return 1; }
+    [[ "$output" == *"completion=no"* ]] || { printf '%s\n' "$shell: $output"; return 1; }
+  done
+}
+
+@test "both configs: with the checkout at the default path, k has its alias and completion" {
+  mock_mise_activation
+  mkdir -p "$HOME/Developer/personal"
+  ln -s "$DOTFILES_DIR" "$HOME/Developer/personal/n-dotfiles"
+  for shell in bash zsh; do
+    completion="$K_COMPLETION_BASH"
+    [ "$shell" = bash ] || completion="$K_COMPLETION_ZSH"
+    run_with_stub_kubectl "$shell" "$K_ALIAS; $completion"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"alias=yes"* ]] || { printf '%s\n' "$shell: $output"; return 1; }
+    [[ "$output" == *"completion=yes"* ]] || { printf '%s\n' "$shell: $output"; return 1; }
+  done
+}

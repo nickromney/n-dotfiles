@@ -7,6 +7,8 @@ setup() {
   SCRIPT="$BATS_TEST_DIRNAME/../scripts/cleanup-storage.sh"
   TEST_TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/storage-project-cleanup.XXXXXX")"
   TEST_TMP_DIR="$(cd "$TEST_TMP_DIR" && pwd -P)"
+  load helpers/python
+  pin_python3 "$TEST_TMP_DIR/python-bin"
   export HOME="$TEST_TMP_DIR/home"
   export XDG_CACHE_HOME="$TEST_TMP_DIR/home-cache"
   export GIT_CONFIG_NOSYSTEM=1

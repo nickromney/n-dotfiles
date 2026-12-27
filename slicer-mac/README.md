@@ -57,8 +57,8 @@ Or use the helper:
 ## Setup
 
 ```bash
-curl -sLS https://get.slicervm.com | sudo bash
-slicer install slicer-mac ~/slicer-mac
+./slicer-mac/install-slicer-mac.sh            # preview
+./slicer-mac/install-slicer-mac.sh --execute
 cd ~/slicer-mac
 yq < slicer-mac.yaml
 mkdir -p $HOME/Developer/personal/n-dotfiles/slicer-mac/slicer-mac
@@ -66,6 +66,31 @@ cp slicer-mac.yaml $HOME/Developer/personal/n-dotfiles/slicer-mac/slicer-mac/sli
 rm slicer-mac.yaml
 stow --dir=$HOME/Developer/personal/n-dotfiles --target=$HOME --verbose=1 -R slicer-mac
 ```
+
+### Changing the pinned version
+
+`install-slicer-mac.sh` installs one release of the `slicer` CLI. It downloads the
+two files that the vendor's installer (<https://get.slicervm.com>) puts on a Mac,
+checks each against a sha256 in the script, and stops if either differs. It does
+not run the vendor's script. With `--force` it replaces a newer CLI with the
+pinned one; `slicer update` moves it forward again.
+
+To pin a newer release, choose a version at least 7 days old and print its
+checksums with [crane](https://github.com/google/go-containerregistry/tree/main/cmd/crane):
+
+```bash
+image=ghcr.io/openfaasltd/slicer
+crane ls "$image" | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -5
+version=0.1.251
+for arch in arm64 amd64; do
+  echo "$arch $(crane config --platform "darwin/$arch" "$image:$version" | jq -r .created)"
+  crane manifest --platform "darwin/$arch" "$image:$version" | jq -r '.layers[].digest'
+done
+```
+
+The first checksum for each architecture is `slicer` (`amd64` is `x86_64` in the
+script) and the second is `openapi.yaml`. Put the version and the three checksums at the top of
+the script, then run `bats _test/slicer-install.bats`.
 
 ## Removal and VM disks
 

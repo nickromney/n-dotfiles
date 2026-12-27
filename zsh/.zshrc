@@ -169,6 +169,29 @@ bindkey "^[[A" history-beginning-search-backward # Up arrow
 bindkey "^[[B" history-beginning-search-forward  # Down arrow
 
 #
+# Early PATH bootstrap for tool initialization
+#
+# Some tools (e.g., starship via mise) may live outside the default PATH.
+# Add common user-managed bins before the completion and tool init checks run.
+declare -a early_paths=(
+  "$HOME/.local/bin"
+  "$HOME/.cargo/bin"
+  "$HOME/slicer-mac"
+  "$HOME/.local/share/mise/shims"
+  "$HOME/Library/Application Support/com.silo.desktop/bin"
+  "$HOME/.lmstudio/bin"
+  "$HOME/.omlx/bin"
+  "$HOME/.ollama/bin"
+  "$HOME/.vmlx/bin"
+)
+
+for path_entry in "${early_paths[@]}"; do
+  if [ -d "$path_entry" ] && [[ ":$PATH:" != *":$path_entry:"* ]]; then
+    export PATH="$path_entry:$PATH"
+  fi
+done
+
+#
 # 6. Completions
 #
 if [[ "$_ZSH_COMMAND_MODE" != "true" ]]; then
@@ -214,9 +237,10 @@ if [[ "$_ZSH_COMMAND_MODE" != "true" ]]; then
     _cache_init kubectl "kubectl completion zsh"
     # shellcheck disable=SC1091
     DOTFILES_DIR="${DOTFILES_DIR:-$HOME/Developer/personal/n-dotfiles}"
-    source "$DOTFILES_DIR/scripts/kubectl-aliases.sh"
+    [[ -f "$DOTFILES_DIR/scripts/kubectl-aliases.sh" ]] && source "$DOTFILES_DIR/scripts/kubectl-aliases.sh"
+    # Without the checkout there is no k alias to complete.
     # In zsh, use compdef instead of bash's complete
-    compdef _kubectl k
+    (( ${+aliases[k]} )) && compdef _kubectl k
   fi
 
   # GitKraken CLI completion
@@ -230,29 +254,6 @@ fi
 # Completion menu
 zstyle ':completion:*:*:*:*:*' menu select
 bindkey '^[[Z' reverse-menu-complete
-
-#
-# Early PATH bootstrap for tool initialization
-#
-# Some tools (e.g., starship via mise) may live outside the default PATH.
-# Add common user-managed bins before tool init checks run.
-declare -a early_paths=(
-  "$HOME/.local/bin"
-  "$HOME/.cargo/bin"
-  "$HOME/slicer-mac"
-  "$HOME/.local/share/mise/shims"
-  "$HOME/Library/Application Support/com.silo.desktop/bin"
-  "$HOME/.lmstudio/bin"
-  "$HOME/.omlx/bin"
-  "$HOME/.ollama/bin"
-  "$HOME/.vmlx/bin"
-)
-
-for path_entry in "${early_paths[@]}"; do
-  if [ -d "$path_entry" ] && [[ ":$PATH:" != *":$path_entry:"* ]]; then
-    export PATH="$path_entry:$PATH"
-  fi
-done
 
 if [[ "$_ZSH_COMMAND_MODE" == "true" ]]; then
   _dedupe_path

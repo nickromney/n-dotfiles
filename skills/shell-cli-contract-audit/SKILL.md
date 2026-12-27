@@ -31,7 +31,5 @@ User-facing shell entrypoints should:
 
 - `_test/cli-contracts.bats`
 - `_test/bootstrap.bats`
-- `_test/install.bats`
 - `_test/setup-personal-mac.bats`
-- `_test/setup-work-mac.bats`
 - `_test/1password.bats`

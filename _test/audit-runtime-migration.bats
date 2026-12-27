@@ -1,6 +1,8 @@
 #!/usr/bin/env bats
 
 setup() {
+  load helpers/python
+  pin_python3 "$BATS_TEST_TMPDIR/python-bin"
   export TEST_HOME="$BATS_TEST_TMPDIR/home"
   export TEST_REPO="$BATS_TEST_TMPDIR/repo"
   mkdir -p "$TEST_HOME" "$TEST_REPO/scripts" "$TEST_REPO/aws/.aws/cli/cache"
