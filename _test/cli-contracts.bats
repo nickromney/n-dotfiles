@@ -360,29 +360,61 @@ EOF
   done
 }
 
-@test "install-slicer-mac: an HTTP error page is never piped into the root shell" {
-  mkdir -p "$TEST_TMP_DIR/bin" "$TEST_TMP_DIR/home"
-  # Like real curl: an HTTP error exits 22 without a body only when --fail is set.
-  cat >"$TEST_TMP_DIR/bin/curl" <<'MOCK'
-#!/bin/sh
-for arg in "$@"; do
-  case "$arg" in
-    --fail) exit 22 ;;
+# Fake curl, sudo, slicer and slicer-mac. $1 is the shell body curl runs for the
+# download; it sees the real arguments and "$out", the -o destination if given.
+prepare_slicer_install_mocks() {
+  mkdir -p "$TEST_TMP_DIR/bin" "$TEST_TMP_DIR/home" "$TEST_TMP_DIR/tmp"
+  cat >"$TEST_TMP_DIR/bin/curl" <<MOCK
+#!/usr/bin/env bash
+echo "curl \$*" >> "$TEST_TMP_DIR/calls"
+fail=false out=/dev/stdout args=("\$@")
+for ((i = 0; i < \${#args[@]}; i++)); do
+  case "\${args[i]}" in
+    --fail) fail=true ;;
     --*) ;;
-    -*f*) exit 22 ;;
+    -*f*) fail=true ;;
+    -o) out="\${args[i + 1]}" ;;
   esac
 done
-echo 'HTTP error page'
+$1
 MOCK
-  printf '%s\n' '#!/bin/sh' "cat >> \"$TEST_TMP_DIR/root-input\"" >"$TEST_TMP_DIR/bin/sudo"
+  printf '%s\n' '#!/bin/sh' "echo \"sudo \$*\" >> \"$TEST_TMP_DIR/calls\"; exec \"\$@\"" >"$TEST_TMP_DIR/bin/sudo"
   for tool in slicer slicer-mac; do
     printf '%s\n' '#!/bin/sh' "echo \"$tool \$*\" >> \"$TEST_TMP_DIR/calls\"; exit 1" >"$TEST_TMP_DIR/bin/$tool"
   done
   chmod +x "$TEST_TMP_DIR/bin/"*
+}
 
-  run env HOME="$TEST_TMP_DIR/home" PATH="$TEST_TMP_DIR/bin:$PATH" \
+run_slicer_install() {
+  run env HOME="$TEST_TMP_DIR/home" TMPDIR="$TEST_TMP_DIR/tmp" PATH="$TEST_TMP_DIR/bin:$PATH" \
     "$REPO_ROOT/slicer-mac/install-slicer-mac.sh" --execute --force
-  [ "$status" -ne 0 ]
-  [ ! -s "$TEST_TMP_DIR/root-input" ]
-  [ ! -e "$TEST_TMP_DIR/calls" ]
+}
+
+@test "install-slicer-mac: a failed, partial or empty download never reaches the root shell" {
+  local marker="$TEST_TMP_DIR/ran-as-root"
+  # HTTP error (like real curl, only an error with --fail), cut-off transfer, empty body.
+  local downloads=(
+    "\$fail && exit 22; echo 'touch $marker' > \"\$out\""
+    "echo 'touch $marker' > \"\$out\"; exit 18"
+    ": > \"\$out\""
+  )
+  for download in "${downloads[@]}"; do
+    rm -f "$TEST_TMP_DIR/calls"
+    prepare_slicer_install_mocks "$download"
+    run_slicer_install
+    [ "$status" -ne 0 ]
+    [ ! -e "$marker" ]
+    # The refusal must come from the download, so curl ran and nothing after it did.
+    [ "$(cut -d' ' -f1 "$TEST_TMP_DIR/calls")" = curl ] || { cat "$TEST_TMP_DIR/calls"; return 1; }
+    [ -z "$(ls -A "$TEST_TMP_DIR/tmp")" ]
+  done
+}
+
+@test "install-slicer-mac: a complete download runs once as root and is then removed" {
+  prepare_slicer_install_mocks "echo 'echo ran >> $TEST_TMP_DIR/ran-as-root' > \"\$out\""
+  run_slicer_install
+  [ "$(cat "$TEST_TMP_DIR/ran-as-root")" = ran ]
+  [[ "$(sed -n 2p "$TEST_TMP_DIR/calls")" == "sudo bash "* ]]
+  [ "$(sed -n 3p "$TEST_TMP_DIR/calls")" = "slicer version" ]
+  [ -z "$(ls -A "$TEST_TMP_DIR/tmp")" ]
 }

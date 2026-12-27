@@ -77,6 +77,24 @@ parse_args() {
   done
 }
 
+# Download first, then run. Piping curl into a root shell would run the start of a
+# download that is cut off partway.
+install_slicer_cli() (
+  local download_dir
+  download_dir="$(mktemp -d "${TMPDIR:-/tmp}/slicer-install.XXXXXX")"
+  trap 'rm -rf "$download_dir"' EXIT
+
+  curl -fsSL https://get.slicervm.com -o "$download_dir/install.sh" || {
+    echo "Error: could not download the slicer installer; nothing was run." >&2
+    exit 1
+  }
+  if [[ ! -s "$download_dir/install.sh" ]]; then
+    echo "Error: the slicer installer download was empty; nothing was run." >&2
+    exit 1
+  fi
+  sudo bash "$download_dir/install.sh"
+)
+
 main() {
   local found_count
   local bundle_output
@@ -131,7 +149,8 @@ main() {
 
   if "$DRY_RUN"; then
     echo "[dry-run] Would run:"
-    echo "  curl -fsSL https://get.slicervm.com | sudo bash"
+    echo "  curl -fsSL https://get.slicervm.com -o <temp-dir>/install.sh"
+    echo "  sudo bash <temp-dir>/install.sh"
     echo "  slicer version"
     echo "  slicer install slicer-mac $HOME/slicer-mac"
     if "$NO_TRAY"; then
@@ -153,7 +172,7 @@ main() {
   fi
 
   echo "==> Installing slicer CLI..."
-  curl -fsSL https://get.slicervm.com | sudo bash
+  install_slicer_cli
 
   echo ""
   echo "==> Checking slicer version..."
