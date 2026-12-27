@@ -214,7 +214,7 @@ if [[ "$_ZSH_COMMAND_MODE" != "true" ]]; then
     _cache_init kubectl "kubectl completion zsh"
     # shellcheck disable=SC1091
     DOTFILES_DIR="${DOTFILES_DIR:-$HOME/Developer/personal/n-dotfiles}"
-    source "$DOTFILES_DIR/scripts/kubectl-aliases.sh"
+    [[ -f "$DOTFILES_DIR/scripts/kubectl-aliases.sh" ]] && source "$DOTFILES_DIR/scripts/kubectl-aliases.sh"
     # In zsh, use compdef instead of bash's complete
     compdef _kubectl k
   fi

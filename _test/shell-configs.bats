@@ -583,3 +583,19 @@ EOF
     [[ ":$output:" == *":$HOME/.local/bin:"* ]]
   done
 }
+
+@test "both configs: start cleanly with kubectl when the checkout is not at the default path" {
+  mock_mise_activation
+  printf '%s\n' '#!/bin/sh' 'exit 0' > "$HOME/.local/bin/kubectl"
+  chmod +x "$HOME/.local/bin/kubectl"
+  ln -s "$DOTFILES_DIR/bash/.bashrc" "$HOME/.bashrc"
+  ln -s "$DOTFILES_DIR/zsh/.zshrc" "$HOME/.zshrc"
+
+  for shell in bash zsh; do
+    run env -u DOTFILES_DIR -u ZDOTDIR HOME="$HOME" TERM=xterm-256color \
+      PATH="$HOME/.local/bin:/usr/bin:/bin" "$shell" -i <<< 'command -v kubectl; exit'
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"/bin/kubectl"* ]]
+    [[ "$output" != *"kubectl-aliases.sh"* ]] || { printf '%s\n' "$shell: $output"; return 1; }
+  done
+}
