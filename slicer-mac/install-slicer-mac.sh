@@ -77,22 +77,63 @@ parse_args() {
   done
 }
 
-# Download first, then run. Piping curl into a root shell would run the start of a
-# download that is cut off partway.
+# The files of one Slicer release, named by their sha256 in the vendor's image
+# ghcr.io/openfaasltd/slicer. See "Changing the pinned version" in README.md.
+SLICER_VERSION="0.1.251"
+SLICER_SHA256_ARM64="cf6179ece13a6abb6845aa73636c663fc15ec5da3398da6e8f0b5d30e98c39de"
+SLICER_SHA256_X86_64="1b0903b3e656581c93c47d05edfcba1cbf32537451daef32994551c61f01584f"
+SPEC_SHA256="619a4aaab5397398ca9aff9b1f7d127a0e66e0df2fba6916f5784efa4984a3a2"
+
+slicer_sha256() {
+  case "$(uname -m)" in
+    arm64) echo "$SLICER_SHA256_ARM64" ;;
+    x86_64) echo "$SLICER_SHA256_X86_64" ;;
+    *)
+      echo "Error: no pinned slicer build for $(uname -m); nothing was installed." >&2
+      return 1
+      ;;
+  esac
+}
+
+# Download one archive by its sha256, check it, then unpack the one file it should hold.
+fetch_pinned() {
+  local token="$1" sha256="$2" file="$3" dir="$4"
+
+  if ! curl -fsSL -H "Authorization: Bearer $token" \
+    "https://ghcr.io/v2/openfaasltd/slicer/blobs/sha256:$sha256" -o "$dir/$file.tgz"; then
+    echo "Error: could not download $file; nothing was installed." >&2
+    return 1
+  fi
+  if ! echo "$sha256  $dir/$file.tgz" | shasum -a 256 -c - >/dev/null 2>&1; then
+    echo "Error: $file does not match its pinned sha256; nothing was installed." >&2
+    return 1
+  fi
+  if ! tar -xzf "$dir/$file.tgz" -C "$dir" "$file" || [[ ! -f "$dir/$file" || -L "$dir/$file" ]]; then
+    echo "Error: could not unpack $file; nothing was installed." >&2
+    return 1
+  fi
+}
+
+# Nothing that is downloaded runs as root: sudo only copies the checked files into place.
 install_slicer_cli() (
-  local download_dir
+  local sha256 download_dir token
+  sha256="$(slicer_sha256)" || exit 1
   download_dir="$(mktemp -d "${TMPDIR:-/tmp}/slicer-install.XXXXXX")"
   trap 'rm -rf "$download_dir"' EXIT
 
-  curl -fsSL https://get.slicervm.com -o "$download_dir/install.sh" || {
-    echo "Error: could not download the slicer installer; nothing was run." >&2
-    exit 1
-  }
-  if [[ ! -s "$download_dir/install.sh" ]]; then
-    echo "Error: the slicer installer download was empty; nothing was run." >&2
+  # The registry gives anyone a short-lived token for public images.
+  token="$(curl -fsSL "https://ghcr.io/token?scope=repository:openfaasltd/slicer:pull" \
+    | sed -nE 's/.*"token" *: *"([^"]+)".*/\1/p')" || token=""
+  if [[ -z "$token" ]]; then
+    echo "Error: could not reach the slicer download registry; nothing was installed." >&2
     exit 1
   fi
-  sudo bash "$download_dir/install.sh"
+  fetch_pinned "$token" "$sha256" slicer "$download_dir" || exit 1
+  fetch_pinned "$token" "$SPEC_SHA256" openapi.yaml "$download_dir" || exit 1
+
+  sudo install -d -m 0755 /usr/local/bin || exit 1
+  sudo install -m 0755 "$download_dir/slicer" /usr/local/bin/slicer || exit 1
+  sudo install -m 0644 "$download_dir/openapi.yaml" /usr/local/bin/openapi.yaml || exit 1
 )
 
 main() {
@@ -149,8 +190,9 @@ main() {
 
   if "$DRY_RUN"; then
     echo "[dry-run] Would run:"
-    echo "  curl -fsSL https://get.slicervm.com -o <temp-dir>/install.sh"
-    echo "  sudo bash <temp-dir>/install.sh"
+    echo "  download slicer $SLICER_VERSION from ghcr.io/openfaasltd/slicer and check its sha256"
+    echo "  sudo install -m 0755 <temp-dir>/slicer /usr/local/bin/slicer"
+    echo "  sudo install -m 0644 <temp-dir>/openapi.yaml /usr/local/bin/openapi.yaml"
     echo "  slicer version"
     echo "  slicer install slicer-mac $HOME/slicer-mac"
     if "$NO_TRAY"; then
@@ -171,7 +213,7 @@ main() {
     exit 0
   fi
 
-  echo "==> Installing slicer CLI..."
+  echo "==> Installing slicer CLI $SLICER_VERSION..."
   install_slicer_cli
 
   echo ""
