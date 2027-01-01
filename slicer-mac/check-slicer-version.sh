@@ -67,5 +67,5 @@ if [[ "$installed_semver" == "$latest_tag" ]]; then
   echo "Up to date."
 else
   echo "Update available: $installed_semver -> $latest_tag"
-  echo "Run 'slicer update' to update."
+  echo "To install it, see 'Changing the pinned version' in slicer-mac/README.md."
 fi

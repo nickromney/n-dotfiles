@@ -202,9 +202,10 @@ stow_package() {
   local -a options=("$@")
 
   # Keep machine-local state outside the repository. Folding ~/.aws would
-  # redirect future credential/cache writes into this package.
+  # redirect future credential/cache writes into this package, and folding
+  # ~/.local would put every program installed there into it.
   case "$dir" in
-    1password | aws | gh | nushell | ssh | omarchy) options+=("--no-folding") ;;
+    1password | aws | gh | git | nushell | ssh | omarchy) options+=("--no-folding") ;;
   esac
   stow "${options[@]}" "$dir"
 }

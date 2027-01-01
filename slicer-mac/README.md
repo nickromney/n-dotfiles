@@ -69,11 +69,13 @@ stow --dir=$HOME/Developer/personal/n-dotfiles --target=$HOME --verbose=1 -R sli
 
 ### Changing the pinned version
 
-`install-slicer-mac.sh` installs one release of the `slicer` CLI. It downloads the
+`install-slicer-mac.sh` installs one release of the `slicer` CLI into
+`~/.local/bin`, without `sudo`; that folder has to be on your PATH. It downloads the
 two files that the vendor's installer (<https://get.slicervm.com>) puts on a Mac,
 checks each against a sha256 in the script, and stops if either differs. It does
 not run the vendor's script. With `--force` it replaces a newer CLI with the
-pinned one; `slicer update` moves it forward again.
+pinned one. To move forward, pin a newer release; `slicer update` has not been
+tried with the copy in `~/.local/bin`.
 
 To pin a newer release, choose a version at least 7 days old and print its
 checksums with [crane](https://github.com/google/go-containerregistry/tree/main/cmd/crane):
@@ -95,7 +97,7 @@ the script, then run `bats _test/slicer-install.bats`.
 ## Removal and VM disks
 
 Run the helper as your login user, **without sudo** (it uses sudo only for
-system CLI files). Preview first:
+CLI files that an earlier install put in `/usr/local/bin`). Preview first:
 
 ```bash
 ./slicer-mac/remove-slicer-mac.sh --dry-run

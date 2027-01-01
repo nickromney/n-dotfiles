@@ -114,7 +114,7 @@ fetch_pinned() {
   fi
 }
 
-# Nothing that is downloaded runs as root: sudo only copies the checked files into place.
+# Into your own folder, so no step needs an administrator.
 install_slicer_cli() (
   local sha256 download_dir token
   sha256="$(slicer_sha256)" || exit 1
@@ -131,9 +131,9 @@ install_slicer_cli() (
   fetch_pinned "$token" "$sha256" slicer "$download_dir" || exit 1
   fetch_pinned "$token" "$SPEC_SHA256" openapi.yaml "$download_dir" || exit 1
 
-  sudo install -d -m 0755 /usr/local/bin || exit 1
-  sudo install -m 0755 "$download_dir/slicer" /usr/local/bin/slicer || exit 1
-  sudo install -m 0644 "$download_dir/openapi.yaml" /usr/local/bin/openapi.yaml || exit 1
+  install -d -m 0755 "$HOME/.local/bin" || exit 1
+  install -m 0755 "$download_dir/slicer" "$HOME/.local/bin/slicer" || exit 1
+  install -m 0644 "$download_dir/openapi.yaml" "$HOME/.local/bin/openapi.yaml" || exit 1
 )
 
 main() {
@@ -142,18 +142,21 @@ main() {
   local mac_output
 
   if [[ $EUID -eq 0 ]]; then
-    echo "Error: do not run as root. This script uses 'sudo' internally where needed." >&2
+    echo "Error: do not run as root. Nothing here needs it." >&2
     exit 1
   fi
 
   parse_args "$@"
 
+  # Where this script and the vendor's put the CLI before.
   SUDO_PATHS=(
     "/usr/local/bin/slicer"
     "/usr/local/bin/openapi.yaml"
   )
 
   USER_PATHS=(
+    "$HOME/.local/bin/slicer"
+    "$HOME/.local/bin/openapi.yaml"
     "$HOME/slicer"
     "$HOME/slicer-mac"
     "$HOME/Library/LaunchAgents/com.openfaasltd.slicer-mac.plist"
@@ -191,8 +194,8 @@ main() {
   if "$DRY_RUN"; then
     echo "[dry-run] Would run:"
     echo "  download slicer $SLICER_VERSION from ghcr.io/openfaasltd/slicer and check its sha256"
-    echo "  sudo install -m 0755 <temp-dir>/slicer /usr/local/bin/slicer"
-    echo "  sudo install -m 0644 <temp-dir>/openapi.yaml /usr/local/bin/openapi.yaml"
+    echo "  install -m 0755 <temp-dir>/slicer $HOME/.local/bin/slicer"
+    echo "  install -m 0644 <temp-dir>/openapi.yaml $HOME/.local/bin/openapi.yaml"
     echo "  slicer version"
     echo "  slicer install slicer-mac $HOME/slicer-mac"
     if "$NO_TRAY"; then
@@ -215,6 +218,10 @@ main() {
 
   echo "==> Installing slicer CLI $SLICER_VERSION..."
   install_slicer_cli
+  export PATH="$HOME/.local/bin:$PATH"
+  if [[ ${#found_sudo[@]} -gt 0 ]]; then
+    echo "An older copy is still there. To remove it: sudo rm ${found_sudo[*]}"
+  fi
 
   echo ""
   echo "==> Checking slicer version..."

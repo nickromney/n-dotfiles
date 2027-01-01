@@ -26,6 +26,31 @@ Create the following entries in your 1Password CLI vault:
    - `ACCESS_KEY`: Your Terraform CLI user access key ID
    - `SECRET_KEY`: Your Terraform CLI user secret access key
 
+## Permissions
+
+Where your organisation has IAM Identity Center, use it instead of a stored key:
+`aws configure sso` adds the profile, and its sign-in expires by itself.
+
+With access keys, give each IAM user as little as its profile needs. The
+`UserTFCLI` user only has to assume the role that `Deployments` names:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "sts:AssumeRole",
+      "Resource": "arn:aws:iam::123456789:role/Deployments"
+    }
+  ]
+}
+```
+
+The permissions to change things then belong to the role, which also has to trust
+that user. A `default` user needs only what you run without `--profile`; leave the
+profile out if that is nothing.
+
 ## Configuration Setup
 
 1. Copy the example configuration:
@@ -64,7 +89,7 @@ When you run an AWS command, the CLI:
 aws s3 ls
 
 # Specific profile
-aws s3 ls --profile UserTFCLI
+aws sts get-caller-identity --profile UserTFCLI
 
 # AssumeRole via Deployments profile
 aws s3 ls --profile Deployments
