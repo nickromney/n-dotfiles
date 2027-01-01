@@ -95,7 +95,7 @@ EOF
 
   [ "$status" -eq 0 ]
   [[ "$output" == *"Every nickromney skill is exposed to all three views"* ]]
-  [[ "$output" == *"Josh Pigford, Matt Pocock, JSM, and pstack skills selected by load manifests are exposed to"* ]]
+  [[ "$output" == *"Josh Pigford, Matt Pocock, JSM, pstack, and Cloudflare skills selected by load manifests are exposed to"* ]]
   [[ "$output" == *"the global and Codex views"* ]]
 }
 

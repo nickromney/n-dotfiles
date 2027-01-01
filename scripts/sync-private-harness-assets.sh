@@ -6,7 +6,7 @@ PRIVATE_ROOT="${PRIVATE_HARNESSES_ROOT:-$(cd "$REPO_ROOT/.." && pwd)/harnesses-p
 # The owner's own skills: every one is exposed to every view, whatever the load manifests say.
 ALWAYS_ALL_PROVIDERS="nickromney"
 # Providers whose loaded skills reach the shared global (~/.agents/skills) and Codex views.
-SHARED_VIEW_PROVIDERS="nickromney,joshpigford,mattpocock,jsm,pstack"
+SHARED_VIEW_PROVIDERS="nickromney,joshpigford,mattpocock,jsm,pstack,cloudflare"
 DRY_RUN=false
 EXECUTE=false
 
@@ -17,7 +17,7 @@ usage() {
 Usage: scripts/sync-private-harness-assets.sh [options] [--dry-run|--execute]
 
 Reconcile selected private harness assets into the Claude harness view, plus
-all Nick Romney skills and selected Josh Pigford, Matt Pocock, JSM, and pstack skills into the
+all Nick Romney skills and selected Josh Pigford, Matt Pocock, JSM, pstack, and Cloudflare skills into the
 shared global and Codex views. The
 default private source is the optional sibling repo ../harnesses-private. If
 that repo is absent, the script exits successfully without changing anything.
@@ -33,7 +33,7 @@ If a provider has load manifests, only listed skills are exposed to each view:
   <provider>/load/codex.txt
 
 Every nickromney skill is exposed to all three views; its load manifests do not filter it.
-Josh Pigford, Matt Pocock, JSM, and pstack skills selected by load manifests are exposed to
+Josh Pigford, Matt Pocock, JSM, pstack, and Cloudflare skills selected by load manifests are exposed to
 the global and Codex views. Other private providers remain Claude-only. Built-in or other
 non-private Codex skills are left untouched. When loaded providers collide on
 a skill name, each provider receives a provider prefix.
@@ -417,7 +417,7 @@ main() {
   trap 'rm -f "${DESIRED_LINKS_FILE:-}" "${LOADED_SKILL_INDEX_FILE:-}"' EXIT
 
   # Codex also discovers the shared ~/.agents/skills route. Expose every
-  # nickromney skill and the selected Josh Pigford, Matt Pocock, JSM, and pstack
+  # nickromney skill and the selected Josh Pigford, Matt Pocock, JSM, pstack, and Cloudflare
   # skills in both views.
   sync_view "$agents_skills" "$private_abs" "global" "$SHARED_VIEW_PROVIDERS" "$private_abs"
   sync_view "$claude_skills" "$private_abs" "claude" "" "$private_abs" "$private_abs/claude"
