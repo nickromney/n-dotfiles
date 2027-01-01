@@ -109,12 +109,15 @@ main() {
     "$HOME/Library/LaunchAgents/com.openfaasltd.slicer-mac.tray.plist"
   )
 
+  # Where earlier installs put the CLI.
   SUDO_PATHS=(
     "/usr/local/bin/slicer"
     "/usr/local/bin/openapi.yaml"
   )
 
   USER_PATHS=(
+    "$HOME/.local/bin/slicer"
+    "$HOME/.local/bin/openapi.yaml"
     "$HOME/slicer"
     "$HOME/slicer-mac"
   )

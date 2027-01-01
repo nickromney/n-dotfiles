@@ -40,6 +40,17 @@ ssh/.ssh/**
 !ssh/.ssh/**/
 !ssh/.ssh/**/*.example
 
+# Stow can link ~/.local to one of these, and it then receives installed programs.
+# Those programs are the only copy: `git clean -x` here would delete them.
+git/.local/*
+!git/.local/bin/
+git/.local/bin/*
+!git/.local/bin/op-ssh-sign
+macos-borders/.local/*
+!macos-borders/.local/bin/
+macos-borders/.local/bin/*
+!macos-borders/.local/bin/borders
+
 # Zsh completion cache (regenerated per machine)
 zsh/.zcompdump
 

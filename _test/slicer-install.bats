@@ -1,15 +1,15 @@
 #!/usr/bin/env bats
-# install-slicer-mac.sh installs only files that match the pinned checksums, and never runs a download as root.
+# install-slicer-mac.sh installs only files that match the pinned checksums, and never as root.
 
 setup() {
   # shellcheck disable=SC2046 # one variable name per word
   unset $(git rev-parse --local-env-vars)
   REPO_ROOT="$(git -C "$BATS_TEST_DIRNAME" rev-parse --show-toplevel)"
   T="$BATS_TEST_TMPDIR"
-  mkdir -p "$T/bin" "$T/home" "$T/tmp" "$T/blobs" "$T/root" "$T/src"
+  mkdir -p "$T/bin" "$T/home" "$T/tmp" "$T/blobs" "$T/src"
 
-  # Archives like the vendor's, and a copy of the script that pins them.
-  echo '#!/bin/sh' >"$T/src/slicer"
+  # Archives like the vendor's, and a copy of the script that pins them. The CLI fails its first call.
+  printf '%s\n' '#!/bin/sh' "echo \"slicer \$*\" >>\"$T/calls\"; exit 1" >"$T/src/slicer"
   echo 'openapi: 3.0.0' >"$T/src/openapi.yaml"
   tar -czf "$T/slicer.tgz" -C "$T/src" slicer
   tar -czf "$T/openapi.tgz" -C "$T/src" openapi.yaml
@@ -44,15 +44,8 @@ case "\$url" in
 esac
 MOCK
   echo '{"token":"fake-token","expires_in":300}' >"$T/token"
-  # sudo writes under $T/root instead of /usr/local, and only ever copies files.
-  cat >"$T/bin/sudo" <<MOCK
-#!/usr/bin/env bash
-echo "sudo \$*" >>"$T/calls"
-[[ "\$1" == install ]] || exit 1
-exec "\${@/#\/usr\/local/$T/root}"
-MOCK
   local tool
-  for tool in slicer slicer-mac; do
+  for tool in sudo slicer-mac; do
     printf '%s\n' '#!/bin/sh' "echo \"$tool \$*\" >>\"$T/calls\"; exit 1" >"$T/bin/$tool"
   done
   printf '%s\n' '#!/bin/sh' "cat '$T/arch'" >"$T/bin/uname"
@@ -75,7 +68,7 @@ refused_with() {
   [[ "$output" == *"$1"*"nothing was installed."* ]] || { echo "$output"; return 1; }
   # Nothing after the download ran, and no file is left behind.
   ! grep -qE '^(sudo|slicer)' "$T/calls" || { cat "$T/calls"; return 1; }
-  [ -z "$(ls -A "$T/root")" ]
+  [ -z "$(ls -A "$T/home")" ]
   [ -z "$(ls -A "$T/tmp")" ]
 }
 
@@ -84,14 +77,13 @@ refused_with() {
   for arch in arm64 x86_64; do
     echo "$arch" >"$T/arch"
     install_slicer
-    cmp "$T/src/slicer" "$T/root/bin/slicer"
-    cmp "$T/src/openapi.yaml" "$T/root/bin/openapi.yaml"
-    [ -x "$T/root/bin/slicer" ]
-    [ ! -x "$T/root/bin/openapi.yaml" ]
+    cmp "$T/src/slicer" "$T/home/.local/bin/slicer"
+    cmp "$T/src/openapi.yaml" "$T/home/.local/bin/openapi.yaml"
+    [ -x "$T/home/.local/bin/slicer" ]
+    [ ! -x "$T/home/.local/bin/openapi.yaml" ]
     [ -z "$(ls -A "$T/tmp")" ]
-    # Root only ran install(1); the next step after that is the version check.
-    [ "$(grep '^sudo' "$T/calls" | cut -d' ' -f1-2 | sort -u)" = "sudo install" ]
-    [ "$(grep -v '^sudo\|^curl' "$T/calls")" = "slicer version" ]
+    # No sudo; the next step is the version check, by the copy just installed.
+    [ "$(grep -v '^curl' "$T/calls")" = "slicer version" ]
   done
 }
 

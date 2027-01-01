@@ -61,6 +61,14 @@ teardown() {
   done
 }
 
+@test "Slicer removal takes out the CLI that the installer put in ~/.local/bin" {
+  mkdir -p "$HOME/.local/bin"
+  touch "$HOME/.local/bin/slicer" "$HOME/.local/bin/openapi.yaml" "$HOME/.local/bin/other"
+  run "$TEST_TMP_DIR/helper/remove-slicer-mac.sh" --execute
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "$(ls "$HOME/.local/bin")" = other ]
+}
+
 @test "Slicer removal rejects sudo before removing files" {
   printf '#!/usr/bin/env bash\necho 0\n' > "$TEST_TMP_DIR/bin/id"
   chmod +x "$TEST_TMP_DIR/bin/id"

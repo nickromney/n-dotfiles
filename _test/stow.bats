@@ -38,6 +38,25 @@ teardown() {
   grep -Fq 'vault = "Work 2025 Client 2"' "$TEST_HOME/.config/1Password/ssh/agent.toml"
 }
 
+@test "a program installed into ~/.local/bin stays out of the repository" {
+  mkdir -p "$TEST_REPO/git/.local/bin"
+  touch "$TEST_REPO/git/.local/bin/op-ssh-sign"
+  run env HOME="$TEST_HOME" "$TEST_REPO/stow.sh" git
+  [ "$status" -eq 0 ]
+  [ -L "$TEST_HOME/.local/bin/op-ssh-sign" ]
+  [ ! -L "$TEST_HOME/.local/bin" ]
+  [ ! -L "$TEST_HOME/.local" ]
+  # Stow can still link the whole folder here: for macos-borders, or from an earlier run.
+  cd "$BATS_TEST_DIRNAME/.."
+  for package in git macos-borders; do
+    for path in bin/slicer bin/openapi.yaml share/x; do
+      git check-ignore -q --no-index "$package/.local/$path"
+    done
+  done
+  run git check-ignore --no-index git/.local/bin/op-ssh-sign macos-borders/.local/bin/borders
+  [ "$status" -eq 1 ]
+}
+
 @test "stow restow mode remains explicit" {
   printf '%s\n' 'repository zsh config' > "$TEST_REPO/zsh/.zshrc"
   env HOME="$TEST_HOME" "$TEST_REPO/stow.sh" zsh >/dev/null
